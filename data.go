@@ -20,6 +20,9 @@ type DataStore interface {
 	// returns the offset excluding the headersize but not the size prefix for each chunk.
 	// Returns ErrNewPack if a new pack is needed, rerun after switching pack.
 	Put(data []byte) (ChunkInfo, error)
+
+	PutReader(r io.Reader, size int64) (ChunkInfo, error)
+
 	Get(ChunkInfo, []byte) ([]byte, error)
 
 	// Returns a standard io.Reader for reading a chunk

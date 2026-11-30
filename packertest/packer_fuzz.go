@@ -1,12 +1,14 @@
 package packertest
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"math/rand/v2"
 	"path/filepath"
@@ -237,14 +239,31 @@ func RunRoutineActions(t *testing.T, ctx context.Context, cancel context.CancelF
 				idx := rng.IntN(len(ids))
 				hash := ids[idx]
 
-				data, err := p.Get(hash, buf)
-				if err != nil {
-					return fmt.Errorf("getting chunk from packer: %w", err)
+				var hashReceived []byte
+				if rng.IntN(2) == 0 {
+					data, err := p.Get(hash, buf)
+					if err != nil {
+						return fmt.Errorf("getting chunk from packer: %w", err)
+					}
+
+					a := sha256.Sum256(data)
+					hashReceived = a[:]
+
+				} else {
+					r, err := p.GetReader(hash)
+					if err != nil {
+						return fmt.Errorf("getting reader for chunk from packer: %w", err)
+					}
+
+					sha := sha256.New()
+					if _, err := io.Copy(sha, r); err != nil {
+						return fmt.Errorf("reading chunk from packer: %w", err)
+					}
+					hashReceived = sha.Sum(nil)
 				}
 
-				hashReceived := sha256.Sum256(data)
 
-				if !slices.Equal(hash, hashReceived[:]) {
+				if !slices.Equal(hash, hashReceived) {
 					l := len(ids)
 					if l > 3 {
 						l = 3
@@ -274,11 +293,18 @@ func RunRoutineActions(t *testing.T, ctx context.Context, cancel context.CancelF
 				}
 
 				hash := sha256.Sum256(chunkBytes)
-
 				pctx, _ := context.WithDeadline(context.Background(), time.Now().Add(time.Millisecond*2000))
-				err := p.Put(pctx, hash[:], chunkBytes)
-				if err != nil {
-					return fmt.Errorf("putting chunk: %w", err)
+				if rng.IntN(2) == 0 {
+					err := p.Put(pctx, hash[:], chunkBytes)
+					if err != nil {
+						return fmt.Errorf("putting chunk: %w", err)
+					}
+				} else {
+					r := bytes.NewReader(chunkBytes)
+					err := p.PutReader(pctx, hash[:], r, int64(len(chunkBytes)))
+					if err != nil {
+						return fmt.Errorf("putting chunk with reader: %w", err)
+					}
 				}
 
 				return nil

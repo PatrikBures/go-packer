@@ -1,6 +1,7 @@
 package datatest
 
 import (
+	"bytes"
 	"io"
 	"slices"
 	"testing"
@@ -22,6 +23,10 @@ func RunSuite(t *testing.T, factory StoreFactory) {
 		{
 			name: "Get",
 			run:  testGet,
+		},
+		{
+			name: "PutReader",
+			run:  testPutReader,
 		},
 	}
 
@@ -73,3 +78,26 @@ func testGet(t *testing.T, ds packer.DataStore) {
 		t.Fatalf("out does not equal input\nin: %s\nout: %s", in, gout)
 	}
 }
+
+
+func testPutReader(t *testing.T, ds packer.DataStore) {
+	in := []byte("hello world!!!")
+
+	r := bytes.NewReader(in)
+	buf := make([]byte, 100)
+	
+	ci, err := ds.PutReader(r, int64(len(in)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := ds.Get(ci, buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(in, out) {
+		t.Fatalf("out does not equal input\nin: %s\nout: %s", in, out)
+	}
+}
+
