@@ -115,58 +115,6 @@ func (p *Packager) Put(ctx context.Context, id []byte, data []byte) error {
 	}
 }
 
-// Puts a pack with a unique id. Returns early if the id already exists in metadataStore.
-func (p *Packager) PutReader(ctx context.Context, id []byte, r io.Reader, size int64) error {
-	if exists, err := p.metadataStore.Exists(id); err != nil {
-		return fmt.Errorf("checking if chunk already exists: %w", err)
-	} else if exists {
-		return nil
-	}
-
-	if normalizedPackSize := int64(p.dataStore.NormalizePackSize(uint64(size), 1)); p.dataStore.MaxPackSize() < normalizedPackSize {
-		return fmt.Errorf("chunk with size %d exceeds pack capacity by %d bytes", size, normalizedPackSize-p.dataStore.MaxPackSize())
-	}
-
-	var attempt int
-	for attempt = 0 ; ; attempt++{
-
-		startPackID := p.dataStore.CurrentPackID()
-
-		var merr error
-		ci, err := p.dataStore.PutReader(r, size)
-		if err == nil {
-			if merr = p.metadataStore.Put(id, ci); merr == nil {
-				return nil // only exits if dataStore and metadataStore had no errors
-			} else if !errors.Is(merr, ErrNewPack) {
-				return fmt.Errorf("failed adding chunk to metadata store: %w", merr)
-			}
-			// metadata says new pack is needed
-		} else if !errors.Is(err, ErrNewPack) {
-			return fmt.Errorf("failed writing chunk to pack: %w", err)
-		}
-
-		// only runs if either DS or MS returned ErrNewPack
-		rotated, err := p.rotatePackLocked(startPackID, size)
-		if err != nil {
-			return fmt.Errorf("rotating to new pack: %w", err)
-		}
-
-		if rotated {
-			continue
-		}
-		backoff := min(4<<attempt, 150)
-		jitter := rand.IntN(backoff)
-		delay := backoff>>1 + jitter
-
-		select {
-		case <-time.After(time.Millisecond * time.Duration(delay)):
-			continue
-		case <-ctx.Done():
-			return fmt.Errorf("context done on attempt %d", attempt+1)
-		}
-	}
-}
-
 func (p *Packager) rotatePackLocked(startPackID uint64, minSize int64) (bool, error) {
 
 	if !p.rotateLock.TryLock() {

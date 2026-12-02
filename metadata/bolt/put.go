@@ -81,7 +81,12 @@ func addChunk(bucket *addChunkBuckets, id []byte, ci packer.ChunkInfo) error {
 	var packIDKey [8]byte
 	binary.LittleEndian.PutUint64(packIDKey[:], ci.PackID)
 
-	// ensure that pack already is not marked for deletion
+	// Ensure that pack already is not marked for deletion
+	//
+	// The only situation it would be marked for deletion is if between
+	// the pack being Put to the pack and Put in the metadata, the pack
+	// got full, moved to completed, and alot of chunks from it got removed,
+	// marking it for deletion.
 	if bucket.packsDelete.Get(packIDKey[:]) != nil {
 		return packer.ErrNewPack
 	}

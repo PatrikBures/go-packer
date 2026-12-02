@@ -1,7 +1,6 @@
 package packertest
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
@@ -294,17 +293,9 @@ func RunRoutineActions(t *testing.T, ctx context.Context, cancel context.CancelF
 
 				hash := sha256.Sum256(chunkBytes)
 				pctx, _ := context.WithDeadline(context.Background(), time.Now().Add(time.Millisecond*2000))
-				if rng.IntN(2) == 0 {
-					err := p.Put(pctx, hash[:], chunkBytes)
-					if err != nil {
-						return fmt.Errorf("putting chunk: %w", err)
-					}
-				} else {
-					r := bytes.NewReader(chunkBytes)
-					err := p.PutReader(pctx, hash[:], r, int64(len(chunkBytes)))
-					if err != nil {
-						return fmt.Errorf("putting chunk with reader: %w", err)
-					}
+				err := p.Put(pctx, hash[:], chunkBytes)
+				if err != nil {
+					return fmt.Errorf("putting chunk: %w", err)
 				}
 
 				return nil
