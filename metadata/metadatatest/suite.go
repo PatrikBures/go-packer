@@ -190,6 +190,8 @@ func testUpdateChunk(t *testing.T, ms packer.MetadataStore) {
 	}
 }
 
+
+// Checks that PackInfo and SizeOfChunks return the correct sizes
 func testPackSizes(t *testing.T, ms packer.MetadataStore) {
 	var chunks = []packer.ChunkInfoWithID{
 		{
@@ -254,16 +256,28 @@ func testPackSizes(t *testing.T, ms packer.MetadataStore) {
 	if expectedCount := uint32(len(chunks) - 1); pack.ChunkCount != expectedCount {
 		t.Fatalf("expected there to be %d chunks, received %d", expectedCount, pack.ChunkCount)
 	}
-	if expectedSize := uint64(chunks[0].Size + chunks[1].Size); pack.Size != expectedSize {
+	expectedSize := uint64(chunks[0].Size + chunks[1].Size)
+	if pack.Size != expectedSize {
 		t.Fatalf("expected size to be %d, received %d", expectedSize, pack.Size)
+	}
+	if size, err := ms.SizeOfChunks([][]byte{chunks[0].Id, chunks[1].Id}); err != nil {
+		t.Fatal(err)
+	} else if size != int64(expectedSize) {
+		t.Fatalf("expected size to be %d, received %d", expectedSize, size)
 	}
 
 	pack = pi[2]
 	if expectedCount := uint32(1); pack.ChunkCount != expectedCount {
 		t.Fatalf("expected there to be %d chunks, received %d", expectedCount, pack.ChunkCount)
 	}
-	if expectedSize := uint64(chunks[2].Size); pack.Size != expectedSize {
+	expectedSize = uint64(chunks[2].Size)
+	if pack.Size != expectedSize {
 		t.Fatalf("expected size to be %d, received %d", expectedSize, pack.Size)
+	}
+	if size, err := ms.SizeOfChunks([][]byte{chunks[2].Id}); err != nil {
+		t.Fatal(err)
+	} else if size != int64(expectedSize) {
+		t.Fatalf("expected size to be %d, received %d", expectedSize, size)
 	}
 
 	// deleted chunk
@@ -285,8 +299,14 @@ func testPackSizes(t *testing.T, ms packer.MetadataStore) {
 	if expectedCount := uint32(1); pack.ChunkCount != expectedCount {
 		t.Fatalf("expected there to be %d chunks, received %d", expectedCount, pack.ChunkCount)
 	}
-	if expectedSize := uint64(chunks[0].Size); pack.Size != expectedSize {
+	expectedSize = uint64(chunks[0].Size)
+	if pack.Size != expectedSize {
 		t.Fatalf("expected size to be %d, received %d", expectedSize, pack.Size)
+	}
+	if size, err := ms.SizeOfChunks([][]byte{chunks[0].Id}); err != nil {
+		t.Fatal(err)
+	} else if size != int64(expectedSize) {
+		t.Fatalf("expected size to be %d, received %d", expectedSize, size)
 	}
 
 }

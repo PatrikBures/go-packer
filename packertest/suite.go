@@ -36,8 +36,9 @@ func testPutGet(t *testing.T, p *packer.Packager) {
 	data := []byte("hello there asdf")
 	hash := sha256.Sum256(data)
 
-	pctx, _ := context.WithDeadline(context.Background(), time.Now().Add(time.Millisecond*100))
+	pctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(time.Millisecond*100))
 	err := p.Put(pctx, hash[:], data)
+	cancel()
 	if err != nil {
 		t.Fatal(err)
 	}

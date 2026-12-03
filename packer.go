@@ -180,6 +180,11 @@ func (p *Packager) GetReader(id []byte) (io.Reader, error) {
 	return r, nil
 }
 
+// Get sum of chunk sizes.
+func (p *Packager) SizeOfChunks(ids [][]byte) (int64, error) {
+	return  p.metadataStore.SizeOfChunks(ids)
+}
+
 // Deletes multiple chunks
 func (p *Packager) Delete(ids [][]byte) error {
 	return p.metadataStore.Delete(ids)

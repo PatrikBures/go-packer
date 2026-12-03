@@ -114,7 +114,7 @@ func (ms *metadataStore) packInfo(packIDs []uint64) (map[uint64]packer.PackInfo,
 			return ErrBucketNotFound
 		}
 		cp := tx.Bucket(bucketPacks)
-		if cb == nil {
+		if cp == nil {
 			return ErrBucketNotFound
 		}
 

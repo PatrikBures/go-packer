@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"encoding/binary"
 	"fmt"
 
 	bolt "go.etcd.io/bbolt"
@@ -54,4 +55,31 @@ func (ms *metadataStore) Exists(id []byte) (bool, error) {
 	}
 
 	return exists, nil
+}
+
+
+func (ms *metadataStore) SizeOfChunks(ids [][]byte) (int64, error) {
+	var size int64
+
+	if err := ms.db.View(func(tx *bolt.Tx) error {
+		bc := tx.Bucket(bucketChunks)
+		if bc == nil {
+			return ErrBucketNotFound
+		}
+		for _, id := range ids {
+			v := bc.Get(id)
+			if v == nil {
+				return packer.ErrChunkNotFound
+			}
+			if len(v) < packer.ChunkInfoSize {
+				return fmt.Errorf("value too small")
+			}
+			size += int64(binary.LittleEndian.Uint32(v[packer.CI3Size:packer.ChunkInfoSize]))
+		}
+		return nil
+	}); err != nil {
+		return 0, err
+	}
+
+	return size, nil
 }

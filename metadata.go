@@ -60,6 +60,10 @@ type MetadataStore interface {
 	// Mark pack as completed. If pack does not exist returns nil.
 	// If pack has no chunks, marks it for deletion.
 	MarkCompleted(packID uint64) error
+
+	// Returns the sum of chunk sizes.
+	// err is ErrChunkNotFound if any of the chunk ids do not exist.
+	SizeOfChunks(ids [][]byte) (size int64, err error)
 }
 
 type PackState uint8

@@ -138,7 +138,7 @@ func (ds *dataStore) lockLargestPack(minSize int64) (bool, uint64, error) {
 			}
 			continue
 		} else if err != nil {
-			if uerr := ds.unlockPack(packID); err != nil {
+			if uerr := ds.unlockPack(packID); uerr != nil {
 				err = errors.Join(err, fmt.Errorf("unlocking pack: %w", uerr))
 			}
 			return false, 0, fmt.Errorf("stating pack after locking: %w", err)
