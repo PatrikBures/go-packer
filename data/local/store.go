@@ -1,6 +1,7 @@
 package data
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -146,13 +147,12 @@ func (ds *dataStore) Init() error {
 	return nil
 }
 
-// Returns error for closing write pack
 func (ds *dataStore) Close() error {
 	if ds.packPulse != nil {
 		ds.packPulse.Close()
 	}
 	ds.packRead.Close()
-	return ds.currentPackFile.Close()
+	return errors.Join(ds.currentPackFile.Close(), ds.unlockPack(ds.currentPackID))
 }
 
 func (ds *dataStore) CurrentPackID() uint64 {
