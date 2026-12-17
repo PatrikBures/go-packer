@@ -147,12 +147,27 @@ func (ds *dataStore) Init() error {
 	return nil
 }
 
-func (ds *dataStore) Close() error {
+func (ds *dataStore) Close() (err error) {
+	// Can add so it acquires the lock to prevent new puts
+	// to not interrupt them.
+
 	if ds.packPulse != nil {
 		ds.packPulse.Close()
 	}
 	ds.packRead.Close()
-	return errors.Join(ds.currentPackFile.Close(), ds.unlockPack(ds.currentPackID))
+
+	if ds.currentPackFile != nil {
+		if closeErr := ds.unlockPack(ds.currentPackID); closeErr != nil && !errors.Is(closeErr, os.ErrNotExist) {
+			err = closeErr
+		}
+		err = errors.Join(err, ds.currentPackFile.Close())
+	}
+
+	ds.currentPackID = 0
+	ds.currentPackFile = nil
+	ds.packPulse = nil
+
+	return err
 }
 
 func (ds *dataStore) CurrentPackID() uint64 {
