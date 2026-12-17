@@ -111,7 +111,7 @@ func (ds *dataStore) lockLargestPack(minSize int64) (bool, uint64, error) {
 		}
 
 		// skips pack that is currently open
-		if ds.currentPackFile == nil || packID == ds.currentPackID {
+		if ds.currentPackFile != nil && packID == ds.currentPackID {
 			continue
 		}
 
