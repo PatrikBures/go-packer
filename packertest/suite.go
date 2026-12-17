@@ -21,6 +21,10 @@ func RunSuite(t *testing.T, factory StoreFactory) {
 			name: "PutGet",
 			run:  testPutGet,
 		},
+		{
+			name: "SamePackID",
+			run:  testSamePackID,
+		},
 	}
 
 	for _, tt := range tests {
@@ -52,5 +56,39 @@ func testPutGet(t *testing.T, p *packer.Packager) {
 
 	if !slices.Equal(data, dataReceived) {
 		t.Fatalf("did not receive same data\nwant: %s\nreceived: %s", data, dataReceived)
+	}
+}
+
+func testSamePackID(t *testing.T, p *packer.Packager) {
+	if err := p.Put(context.Background(), []byte("testchunk1"), []byte("asdf")); err != nil {
+		t.Fatal(err)
+	}
+
+	pi, err := p.PackInfoAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	l := len(pi)
+
+	if err := p.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := p.Init(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := p.Put(context.Background(), []byte("testchunk2"), []byte("asdfaaaaa")); err != nil {
+		t.Fatal(err)
+	}
+
+	pi, err = p.PackInfoAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(pi) != l {
+		t.Errorf("expected pack amount to not change, start=%d, end=%d\npacks: %+v", l, len(pi), pi)
 	}
 }
