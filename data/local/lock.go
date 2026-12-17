@@ -64,7 +64,7 @@ func (ds *dataStore) tryLockPack(packID uint64) (locked bool, err error) {
 		hostname = "N/A"
 	}
 
-	if _, err = f.WriteString(fmt.Sprintf("host:%q, pid:%d, started:%q\n", hostname, os.Getpid(), time.Now().Format(time.RFC3339))); err != nil {
+	if _, err = fmt.Fprintf(f, "host:%q, pid:%d, started:%q\n", hostname, os.Getpid(), time.Now().Format(time.RFC3339)); err != nil {
 		return false, fmt.Errorf("writing info to lock file: %w", err)
 	}
 
